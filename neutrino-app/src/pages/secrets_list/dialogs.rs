@@ -1,5 +1,5 @@
 //! Create dialog for the secrets list page: the scope path suggests the vault's
-//! existing scopes and Kind picks from known kinds. Read value, Rotate and Delete live in
+//! existing scopes (AutoComplete, so a new path can be typed too) and Kind picks from known kinds. Read value, Rotate and Delete live in
 //! [`crate::pages::secret_actions`] so the secret's own page can share them.
 
 use leptos::ev::MouseEvent;
@@ -7,9 +7,9 @@ use leptos::prelude::*;
 use uf_product::components::Caption1;
 use uf_product::components::SpacingSize;
 use uf_product::primitives::{
-    Button, ButtonAppearance, Combobox, ComboboxAppearance, ComboboxBind, ComboboxOption, Dialog,
-    DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, Field, Flex, Input,
-    InputAppearance, InputType, Select,
+    AutoComplete, AutoCompleteAppearance, AutoCompleteBind, AutoCompleteOption, Button,
+    ButtonAppearance, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle,
+    Field, Flex, Input, InputAppearance, InputType, Select,
 };
 
 use crate::components::{ErrorBar, KeepsNotice, KeepsWhat};
@@ -45,17 +45,14 @@ pub(super) fn CreateSecretDialog(
                             </Field>
                             <Field label="Scope path">
                                 <div id="secrets-create-scope" data-testid="neutrino-create-scope">
-                                    <Combobox
-                                        bind=ComboboxBind::new(new_scope, RwSignal::new(Vec::<String>::new()))
-                                        appearance=ComboboxAppearance {
-                                            placeholder: "/gluon/provider_account/...".to_string().into(),
-                                            ..Default::default()
-                                        }
+                                    <AutoComplete
+                                        bind=AutoCompleteBind::new(new_scope)
+                                        appearance=AutoCompleteAppearance::with_placeholder("/gluon/provider_account/...")
                                     >
                                         {move || choices.get().scopes.into_iter().map(|scope| view! {
-                                            <ComboboxOption text=scope />
+                                            <AutoCompleteOption value=scope.clone()>{scope.clone()}</AutoCompleteOption>
                                         }).collect_view()}
-                                    </Combobox>
+                                    </AutoComplete>
                                 </div>
                                 <Caption1>"Apps find the secret by this path. It can't change later."</Caption1>
                             </Field>
