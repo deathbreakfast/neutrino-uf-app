@@ -303,7 +303,7 @@ pub fn SecretDetailPage() -> impl IntoView {
         let id = secret_id.get_untracked();
         request_busy.set(true);
         request_error.set(None);
-        leptos::task::spawn_local(async move {
+        leptos::task::spawn_local_scoped(async move {
             match request_secret_reveal(id).await {
                 Ok(()) => request_sent.set(true),
                 Err(err) => request_error.set(Some(err)),
