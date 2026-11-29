@@ -27,7 +27,8 @@ pub(super) fn RenameDialog(
     /// Open flag.
     open: RwSignal<bool>,
     /// The secret to rename.
-    target: RwSignal<Option<VaultSecretRow>>,
+    #[prop(into)]
+    target: Signal<Option<VaultSecretRow>>,
     /// Runs after the new name is saved.
     on_saved: Callback<()>,
 ) -> impl IntoView {

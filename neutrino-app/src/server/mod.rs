@@ -1170,6 +1170,9 @@ pub async fn request_secret_reveal(
     .await
     .map_err(|e| {
         let message = e.to_string();
+        // Gauge raises "already pending" / "already have" as plain anyhow messages
+        // with no error type to match, so the text is the only signal. If Gauge
+        // rewords them they fall through to the generic failure below.
         if message.contains("already") {
             return ServerFnError::new(format!("{}{message}", error_tags::INVALID_STATE));
         }

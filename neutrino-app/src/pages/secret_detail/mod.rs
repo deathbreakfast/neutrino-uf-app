@@ -14,8 +14,9 @@ mod versions;
 use activity::ActivityTab;
 use leptos::prelude::*;
 use leptos_router::hooks::{use_navigate, use_params_map};
+use orbital_core_components::Title2;
 use rename::RenameDialog;
-use uf_product::components::{Caption1, ContentContainer, EmptyState, SkeletonItemSize, Title3};
+use uf_product::components::{Caption1, ContentContainer, EmptyState, SkeletonItemSize};
 use uf_product::primitives::*;
 use versions::VersionsTab;
 
@@ -215,7 +216,13 @@ pub fn SecretDetailPage() -> impl IntoView {
 
     // The tab lives outside every resource key, so switching never refetches.
     let tab = RwSignal::new("versions".to_string());
-    let current = RwSignal::new(Option::<VaultSecretRow>::None);
+    // The loaded secret, kept through a refetch so dialogs keep their target.
+    let current = Memo::new(
+        move |prev: Option<&Option<VaultSecretRow>>| match page.get() {
+            Some(Ok(data)) => Some(data.secret),
+            _ => prev.cloned().flatten(),
+        },
+    );
     let secret_name = Signal::derive(move || {
         current.with(|c| c.as_ref().map(|r| r.name.clone()).unwrap_or_default())
     });
@@ -240,12 +247,6 @@ pub fn SecretDetailPage() -> impl IntoView {
         reveal_open,
         rotate_open,
         delete_open,
-    });
-
-    Effect::new(move |_| {
-        if let Some(Ok(data)) = page.get() {
-            current.set(Some(data.secret));
-        }
     });
 
     let read_value = Callback::new(move |row: VaultSecretRow| {
@@ -322,7 +323,7 @@ pub fn SecretDetailPage() -> impl IntoView {
                 <div id="secret-page-title" data-testid="neutrino-secret-title">
                     <Flex vertical=true gap=FlexGap::Small>
                         <Flex gap=FlexGap::Small align=FlexAlign::Center wrap=FlexWrap::Wrap>
-                            <Title3>{name}</Title3>
+                            <Title2>{name}</Title2>
                             <span data-testid="neutrino-secret-page-version">
                                 <Badge appearance=BadgeAppearance::Tint color=BadgeColor::Brand>
                                     {format!("Version {version}")}
