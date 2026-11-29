@@ -707,8 +707,8 @@ pub struct SecretPageData {
     pub secret: VaultSecretRow,
     /// What the caller may do to it.
     pub abilities: SecretAbilities,
-    /// Display names of its owners (Manage access holders); empty when the
-    /// caller can't see them.
+    /// Display names of its owners: the Manage access holders when Gauge shows
+    /// them to the caller, otherwise whoever created it.
     pub owners: Vec<String>,
     /// Who stored version 1, and when.
     pub created: Option<WhoWhen>,
@@ -994,7 +994,18 @@ pub async fn get_secret_page(
         LastRead::Hidden
     };
 
-    let owners = secret_owner_names(&secret_id, &v, &mut names).await;
+    let mut owners = secret_owner_names(&secret_id, &v, &mut names).await;
+    // Gauge shows the Manage access list only to people who may manage it. For
+    // everyone else, name whoever stored version 1: Neutrino makes the creator
+    // the owner, and the version history is readable with View.
+    if owners.is_empty() {
+        owners.extend(
+            created
+                .as_ref()
+                .map(|c| c.who.clone())
+                .filter(|who| who != UNNAMED_PERSON),
+        );
+    }
     Ok(SecretPageData {
         secret,
         abilities,

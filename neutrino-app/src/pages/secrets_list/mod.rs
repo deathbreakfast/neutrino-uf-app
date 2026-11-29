@@ -46,11 +46,18 @@ pub fn SecretsListPage() -> impl IntoView {
         |(_, prefix)| list_vault_secrets(prefix),
     );
     let abilities = Resource::new(|| (), |()| get_vault_abilities());
-    let can_write = Signal::derive(move || {
-        abilities
-            .get()
-            .is_some_and(|a| a.is_ok_and(|a| a.can_write))
+    // Set from an Effect so the server render and the first client render agree
+    // (both start without Create); reading the resource here outside a
+    // Transition would hydrate different markup than the server sent.
+    let can_write_flag = RwSignal::new(false);
+    Effect::new(move |_| {
+        can_write_flag.set(
+            abilities
+                .get()
+                .is_some_and(|a| a.is_ok_and(|a| a.can_write)),
+        );
     });
+    let can_write = Signal::from(can_write_flag);
 
     let create_open = RwSignal::new(false);
     let new_name = RwSignal::new(String::new());
