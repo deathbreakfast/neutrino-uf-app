@@ -13,21 +13,26 @@ export type SeedFixtures = {
   outsider_secret_name: string;
   admin_secret_id: string;
   admin_secret_name: string;
+  /** Admin's secret at version 2 with a read and a refused read; outsider holds
+   *  See it only, requestor See it and See activity. */
+  history_secret_id: string;
+  history_secret_name: string;
+  /** Admin's secret under `/gluon/`, for the scope filter. */
+  gluon_secret_name: string;
 };
 
 /** All Neutrino Help inventory keys — seed as seen so non-tour specs stay quiet. */
 const NEUTRINO_HELP_STEPS_SEEN = [
-  { route: "/secrets", feature_highlight: "secrets-intro", spotlight: null, replay: false },
   {
     route: "/secrets",
-    feature_highlight: "secrets-page-title",
-    spotlight: "secrets-page-title",
+    feature_highlight: "secrets-intro",
+    spotlight: null,
     replay: false,
   },
   {
     route: "/secrets",
-    feature_highlight: "secrets-permissions-note",
-    spotlight: "secrets-permissions-note",
+    feature_highlight: "secrets-page-title",
+    spotlight: "secrets-page-title",
     replay: false,
   },
   {
@@ -38,32 +43,8 @@ const NEUTRINO_HELP_STEPS_SEEN = [
   },
   {
     route: "/secrets",
-    feature_highlight: "secrets-col-name",
-    spotlight: "secrets-col-name",
-    replay: false,
-  },
-  {
-    route: "/secrets",
-    feature_highlight: "secrets-col-scope",
-    spotlight: "secrets-col-scope",
-    replay: false,
-  },
-  {
-    route: "/secrets",
-    feature_highlight: "secrets-col-kind",
-    spotlight: "secrets-col-kind",
-    replay: false,
-  },
-  {
-    route: "/secrets",
-    feature_highlight: "secrets-col-version",
-    spotlight: "secrets-col-version",
-    replay: false,
-  },
-  {
-    route: "/secrets",
-    feature_highlight: "secrets-col-created",
-    spotlight: "secrets-col-created",
+    feature_highlight: "secrets-table",
+    spotlight: "secrets-table",
     replay: false,
   },
   {
@@ -122,36 +103,6 @@ const NEUTRINO_HELP_STEPS_SEEN = [
   },
   {
     route: "/secrets",
-    feature_highlight: "secrets-rotate",
-    spotlight: "secrets-action-rotate",
-    replay: false,
-  },
-  {
-    route: "/secrets",
-    feature_highlight: "secrets-rotate-plaintext",
-    spotlight: "secrets-rotate-plaintext",
-    replay: false,
-  },
-  {
-    route: "/secrets",
-    feature_highlight: "secrets-rotate-submit",
-    spotlight: "secrets-rotate-submit",
-    replay: false,
-  },
-  {
-    route: "/secrets",
-    feature_highlight: "secrets-delete",
-    spotlight: "secrets-action-delete",
-    replay: false,
-  },
-  {
-    route: "/secrets",
-    feature_highlight: "secrets-delete-confirm",
-    spotlight: "secrets-delete-confirm",
-    replay: false,
-  },
-  {
-    route: "/secrets",
     feature_highlight: "secrets-nav-secrets",
     spotlight: "secrets-nav-secrets",
     replay: false,
@@ -160,6 +111,72 @@ const NEUTRINO_HELP_STEPS_SEEN = [
     route: "/secrets",
     feature_highlight: "secrets-nav-acl",
     spotlight: "secrets-nav-acl",
+    replay: false,
+  },
+  {
+    route: "/secrets/:id",
+    feature_highlight: "secret-page-title",
+    spotlight: "secret-page-title",
+    replay: false,
+  },
+  {
+    route: "/secrets/:id",
+    feature_highlight: "secret-page-actions",
+    spotlight: "secret-page-actions",
+    replay: false,
+  },
+  {
+    route: "/secrets/:id",
+    feature_highlight: "secret-page-details",
+    spotlight: "secret-page-details",
+    replay: false,
+  },
+  {
+    route: "/secrets/:id",
+    feature_highlight: "secret-page-versions",
+    spotlight: "secret-page-versions",
+    replay: false,
+  },
+  {
+    route: "/secrets/:id",
+    feature_highlight: "secret-page-activity",
+    spotlight: "secret-page-tabs",
+    replay: false,
+  },
+  {
+    route: "/secrets/:id",
+    feature_highlight: "secret-page-access",
+    spotlight: "secret-page-tabs",
+    replay: false,
+  },
+  {
+    route: "/secrets/:id",
+    feature_highlight: "secrets-rotate",
+    spotlight: "secret-page-actions",
+    replay: false,
+  },
+  {
+    route: "/secrets/:id",
+    feature_highlight: "secrets-rotate-plaintext",
+    spotlight: "secrets-rotate-plaintext",
+    replay: false,
+  },
+  {
+    route: "/secrets/:id",
+    feature_highlight: "secrets-rotate-submit",
+    spotlight: "secrets-rotate-submit",
+    replay: false,
+  },
+  {
+    route: "/secrets/:id",
+    feature_highlight: "secrets-delete",
+    spotlight: "secret-page-actions",
+    replay: false,
+  },
+  {
+    route: "/secrets/:id",
+    feature_highlight: "secrets-delete-confirm",
+    spotlight: "secrets-delete-confirm",
     replay: false,
   },
   {
@@ -184,6 +201,12 @@ const NEUTRINO_HELP_STEPS_SEEN = [
     route: "/secrets/acl",
     feature_highlight: "secrets-acl-grant-form",
     spotlight: "secrets-acl-secret-select",
+    replay: false,
+  },
+  {
+    route: "/secrets/acl",
+    feature_highlight: "secrets-acl-actions",
+    spotlight: null,
     replay: false,
   },
   {
@@ -418,15 +441,52 @@ export async function expectMutationDenied(page: Page) {
   ).toBeVisible({ timeout: 60_000 });
 }
 
-/** Click Reveal / Rotate / Delete on a vault row. */
+/** The secret's page is open and shows `name`. */
+export async function expectSecretPage(page: Page, name: string) {
+  await expect(page.getByTestId("neutrino-secret-title")).toContainText(name, {
+    timeout: 60_000,
+  });
+}
+
+/** The open secret page's version badge reads "Version {n}". */
+export async function expectVersion(page: Page, n: number) {
+  await expect(page.getByTestId("neutrino-secret-page-version")).toHaveText(`Version ${n}`, {
+    timeout: 60_000,
+  });
+}
+
+/** Pick a kind in the open Create dialog (known kinds are always offered). */
+export async function pickKind(page: Page, kind = "db_password") {
+  await page.getByTestId("neutrino-create-kind").locator("select").selectOption(kind);
+}
+
+/**
+ * Open a secret's page from the list (unless it's already open), then use one of
+ * its header actions: Read value, Rotate, or Delete secret from the ⋯ menu.
+ */
 export async function clickSecretAction(
   page: Page,
   name: string,
   action: "Reveal" | "Rotate" | "Delete",
 ) {
-  await page
-    .getByTestId(`neutrino-secret-actions-${name}`)
-    .getByRole("button", { name: new RegExp(`^${action} secret$`, "i") })
+  const title = page.getByTestId("neutrino-secret-title");
+  const onPage = (await title.count()) > 0 && (await title.innerText()).includes(name);
+  if (!onPage) {
+    await page.getByTestId(`neutrino-secret-row-${name}`).click();
+    await expectSecretPage(page, name);
+  }
+  const actions = page.getByTestId("neutrino-secret-actions");
+  if (action === "Delete") {
+    await actions.getByRole("button", { name: "More" }).click();
+    await page
+      .getByRole("menuitem", { name: "Delete secret" })
+      .or(page.getByText("Delete secret", { exact: true }))
+      .first()
+      .click();
+    return;
+  }
+  await actions
+    .getByRole("button", { name: action === "Reveal" ? "Read value" : "Rotate", exact: true })
     .click();
 }
 

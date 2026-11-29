@@ -143,6 +143,9 @@ async fn add_user_to_creators_group(user_id: &str, v: &Valence) {
 
 async fn seed_super_user_with_member(system: &Valence, member_user_id: &str) {
     let super_group = gauge::generated::PermissionGroup::new(
+        None,
+        None,
+        None,
         SUPER_USER_GROUP_NAME.to_string(),
         Some("super users".to_string()),
         Utc::now(),

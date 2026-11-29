@@ -44,6 +44,8 @@ lepton-auth-ui = { workspace = true, default-features = false }
 orbital-macros = { workspace = true }
 orbital-theme = { workspace = true, default-features = false }
 orbital-data = { workspace = true }
+# Tag (uf-product's primitives facade doesn't re-export it yet).
+orbital-core-components = { workspace = true }
 uf-product-macros = { workspace = true }
 higgs = { workspace = true, optional = true }
 neutrino = { workspace = true, default-features = false }

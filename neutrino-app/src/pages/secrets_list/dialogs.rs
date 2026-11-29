@@ -1,15 +1,19 @@
-//! Create dialog for the secrets list page. Read value, Rotate and Delete live in
+//! Create dialog for the secrets list page: the scope path suggests the vault's
+//! existing scopes and Kind picks from known kinds. Read value, Rotate and Delete live in
 //! [`crate::pages::secret_actions`] so the secret's own page can share them.
 
 use leptos::ev::MouseEvent;
 use leptos::prelude::*;
+use uf_product::components::Caption1;
 use uf_product::components::SpacingSize;
 use uf_product::primitives::{
-    Button, ButtonAppearance, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface,
-    DialogTitle, Field, Flex, Input, InputAppearance, InputType,
+    Button, ButtonAppearance, Combobox, ComboboxAppearance, ComboboxBind, ComboboxOption, Dialog,
+    DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, Field, Flex, Input,
+    InputAppearance, InputType, Select,
 };
 
 use crate::components::{ErrorBar, KeepsNotice, KeepsWhat};
+use crate::server::VaultChoices;
 
 #[component]
 #[allow(clippy::too_many_lines)] // Orbital Dialog field markup
@@ -21,6 +25,8 @@ pub(super) fn CreateSecretDialog(
     new_plaintext: RwSignal<String>,
     create_error: RwSignal<Option<ServerFnError>>,
     create_submitting: RwSignal<bool>,
+    /// Scope paths and kinds already in the vault.
+    choices: Signal<VaultChoices>,
     on_cancel: Callback<MouseEvent>,
     on_submit: Callback<MouseEvent>,
 ) -> impl IntoView {
@@ -39,15 +45,31 @@ pub(super) fn CreateSecretDialog(
                             </Field>
                             <Field label="Scope path">
                                 <div id="secrets-create-scope" data-testid="neutrino-create-scope">
-                                    <Input bind=new_scope appearance=InputAppearance::with_placeholder("/gluon/provider_account/...") />
+                                    <Combobox
+                                        bind=ComboboxBind::new(new_scope, RwSignal::new(Vec::<String>::new()))
+                                        appearance=ComboboxAppearance {
+                                            placeholder: "/gluon/provider_account/...".to_string().into(),
+                                            ..Default::default()
+                                        }
+                                    >
+                                        {move || choices.get().scopes.into_iter().map(|scope| view! {
+                                            <ComboboxOption text=scope />
+                                        }).collect_view()}
+                                    </Combobox>
                                 </div>
+                                <Caption1>"Apps find the secret by this path. It can't change later."</Caption1>
                             </Field>
                             <Field label="Kind">
                                 <div id="secrets-create-kind" data-testid="neutrino-create-kind">
-                                    <Input bind=new_kind appearance=InputAppearance::with_placeholder("provider_api_token") />
+                                    <Select bind=new_kind>
+                                        <option value="" disabled=true>"Choose a kind"</option>
+                                        {move || choices.get().kinds.into_iter().map(|kind| view! {
+                                            <option value=kind.clone()>{kind.clone()}</option>
+                                        }).collect_view()}
+                                    </Select>
                                 </div>
                             </Field>
-                            <Field label="Plaintext">
+                            <Field label="Value">
                                 <div id="secrets-create-plaintext" data-testid="neutrino-create-plaintext">
                                 <Input
                                     bind=new_plaintext
@@ -58,6 +80,7 @@ pub(super) fn CreateSecretDialog(
                                     }
                                 />
                                 </div>
+                                <Caption1>"Sealed as soon as you create it. Nobody sees it again without Read the value access."</Caption1>
                             </Field>
                             <KeepsNotice what=KeepsWhat::Create />
                             <ErrorBar error=create_error testid="neutrino-create-error" />
@@ -75,7 +98,7 @@ pub(super) fn CreateSecretDialog(
                             on_click=on_submit
                             disabled=Signal::derive(move || create_submitting.get())
                         >
-                            {move || if create_submitting.get() { "Creating…" } else { "Create" }}
+                            {move || if create_submitting.get() { "Creating…" } else { "Create secret" }}
                         </Button>
                         </div>
                     </DialogActions>

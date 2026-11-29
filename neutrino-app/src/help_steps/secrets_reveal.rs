@@ -1,4 +1,4 @@
-//! Reveal action and dialog spotlight steps (`/secrets`).
+//! Read value and its dialog (`/secrets`).
 
 use leptos::prelude::*;
 use uf_help_macros::help_spotlight_step;
@@ -11,11 +11,11 @@ fn open_reveal_teaching() {
     }
 }
 
-/// Reveal row action button.
+/// Read value row button.
 #[help_spotlight_step(
     route = "/secrets",
     feature_highlight = "secrets-reveal",
-    title = "Reveal a value",
+    title = "Read a value",
     spotlight = "secrets-action-reveal",
     position = "left",
     order = 160
@@ -24,13 +24,13 @@ fn open_reveal_teaching() {
 pub fn SecretsRevealHelp() -> impl IntoView {
     help_stack(
         "help-step-secrets-reveal",
-        "Reveal opens an audited dialog with the current value. Next we look inside that dialog.",
+        "Shows the current value after you confirm with your authenticator code. Neutrino records the read.",
         None,
         &[],
     )
 }
 
-/// Reveal dialog value region (may be empty during tour; no auto-reveal API call).
+/// Read value dialog value region (empty during the tour; it never reads by itself).
 #[help_spotlight_step(
     route = "/secrets",
     feature_highlight = "secrets-reveal-value",
@@ -47,14 +47,12 @@ pub fn SecretsRevealValueHelp() -> impl IntoView {
     help_stack(
         "help-step-secrets-reveal-value",
         "The value shows here as text for a minute, then hides. Copy it if you need it.",
-        Some(
-            "This tour opens the dialog for teaching only; it does not fetch plaintext by itself.",
-        ),
+        Some("The tour opens the dialog empty; it never reads a value."),
         &[],
     )
 }
 
-/// Reveal dialog Close.
+/// Read value dialog Close.
 #[help_spotlight_step(
     route = "/secrets",
     feature_highlight = "secrets-reveal-close",

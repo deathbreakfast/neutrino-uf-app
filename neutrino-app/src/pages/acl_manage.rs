@@ -15,7 +15,14 @@ use crate::server::{list_vault_secrets, VaultSecretRow};
 /// until the person chooses a secret.
 pub fn AclManagePage() -> impl IntoView {
     let selected = RwSignal::new(Option::<VaultSecretRow>::None);
-    let secrets = Resource::new(|| (), |()| list_vault_secrets());
+    let secrets = Resource::new(
+        || (),
+        |()| async {
+            list_vault_secrets(None)
+                .await
+                .map(|rows| rows.into_iter().map(|row| row.secret).collect::<Vec<_>>())
+        },
+    );
 
     let on_select_secret = move |ev: leptos::ev::Event| {
         let value = select_event_value(&ev);

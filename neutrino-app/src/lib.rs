@@ -81,8 +81,8 @@
 //! }
 //! ```
 //!
-//! On success `/secrets` resolves to the vault list (Access at
-//! `/secrets/acl`). Without `feature = "ssr"` on the server binary, server fns
+//! On success `/secrets` resolves to the vault list (each secret's page at
+//! `/secrets/:id`, Access at `/secrets/acl`). Without `feature = "ssr"` on the server binary, server fns
 //! do not compile into the host. Without an authenticated verified session, the
 //! guard does not render vault pages (operators see the host login / verify
 //! flow). Mutations without the matching `Secrets*` permission fail at the
@@ -134,8 +134,8 @@
 //!
 //! ## Help spotlight tours
 //!
-//! Neutrino ships Orbital Help spotlights for the vault list (`/secrets`) and the
-//! Access page (`/secrets/acl`). Hosts that enable `offering-help` (or `full`) mount
+//! Neutrino ships Orbital Help spotlights for the vault list (`/secrets`), each
+//! secret's page (`/secrets/:id`) and the Access page (`/secrets/acl`). Hosts that enable `offering-help` (or `full`) mount
 //! `HelpTourPlayer`. Call [`ensure_help_steps_linked`] once at host startup (when
 //! mounting routes) so `inventory` submissions from [`mod@help_steps`] are retained
 //! and tours can run.
@@ -202,9 +202,10 @@ pub mod e2e_lab;
 pub use help_steps::ensure_help_steps_linked;
 pub use layout::NeutrinoAppLayout;
 pub use lazy_routes::{
-    prefetch_family, AclManageRoute, NeutrinoVerifiedGuardRouteView, SecretsListRoute,
+    prefetch_family, AclManageRoute, NeutrinoVerifiedGuardRouteView, SecretDetailRoute,
+    SecretsListRoute,
 };
-pub use pages::{AclManagePage, SecretsListPage};
+pub use pages::{AclManagePage, SecretDetailPage, SecretsListPage};
 
 // `uf_app!` expands public const fields on [`AppMetadata`] without per-field docs.
 uf_app! {
@@ -219,8 +220,8 @@ uf_app! {
     permission_manifest: permissions::NeutrinoPermission,
 }
 
-/// Route tree for the Neutrino app: vault list and Access pages, nested
-/// under an authenticated+verified guard.
+/// Route tree for the Neutrino app: the vault list, each secret's page and the
+/// Access page, nested under an authenticated+verified guard.
 // `orbital_routes_extract` emits helper items without docs.
 #[orbital_macros::orbital_routes_extract]
 #[component(transparent)]
@@ -230,6 +231,7 @@ pub fn NeutrinoRoutes() -> impl leptos_router::MatchNestedRoutes + Clone {
         <ParentRoute path=path!("secrets") view=NeutrinoVerifiedGuardRouteView>
             <Route path=path!("") view={Lazy::<SecretsListRoute>::new()} />
             <Route path=path!("acl") view={Lazy::<AclManageRoute>::new()} />
+            <Route path=path!(":id") view={Lazy::<SecretDetailRoute>::new()} />
         </ParentRoute>
     }
     .into_inner()
