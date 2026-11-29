@@ -6,7 +6,7 @@ use leptos::prelude::*;
 use leptos_router::{lazy_route, LazyRoute};
 
 use crate::layout::NeutrinoAppLayout;
-use crate::pages::{AclManagePage, SecretsListPage};
+use crate::pages::{AclManagePage, SecretDetailPage, SecretsListPage};
 
 /// Prefetch the secrets family WASM chunk (leaf pages share split modules).
 pub async fn prefetch_family() {
@@ -50,5 +50,20 @@ impl LazyRoute for AclManageRoute {
 
     fn view(_this: Self) -> AnyView {
         view! { <AclManagePage /> }.into_any()
+    }
+}
+
+/// Lazy `/secrets/:id` page for one secret.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct SecretDetailRoute;
+
+#[lazy_route]
+impl LazyRoute for SecretDetailRoute {
+    fn data() -> Self {
+        Self
+    }
+
+    fn view(_this: Self) -> AnyView {
+        view! { <SecretDetailPage /> }.into_any()
     }
 }

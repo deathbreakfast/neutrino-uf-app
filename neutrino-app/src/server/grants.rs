@@ -84,6 +84,7 @@ fn parse_secret_action(action: &str) -> Result<ResourceAction, ServerFnError> {
         "Edit" => Ok(ResourceAction::Edit),
         "Delete" => Ok(ResourceAction::Delete),
         "Maintain" => Ok(ResourceAction::Maintain),
+        "Audit" => Ok(ResourceAction::Audit),
         other => Err(ServerFnError::new(format!(
             "{}Unknown secret action: {other}",
             error_tags::INVALID_INPUT
@@ -188,7 +189,7 @@ fn principal_to_grant(principal: PrincipalRefDto) -> Option<SecretGrantPrincipal
 /// Gauge labels a service user by its handle; swap in its display name where the
 /// caller may read the service user (owners, and admins who manage any).
 #[cfg(feature = "ssr")]
-async fn service_user_display_name(id: &str, v: &valence::Valence) -> Option<String> {
+pub(super) async fn service_user_display_name(id: &str, v: &valence::Valence) -> Option<String> {
     use lepton_identity::generated::ServiceUserAccount;
     use valence::Model;
 
@@ -304,7 +305,7 @@ pub async fn grant_secret_actions(
     secret_id: String,
     /// The person or service user receiving the actions.
     principal: GrantPrincipal,
-    /// Action names: `View`, `Reveal`, `Edit`, `Delete`, `Maintain`.
+    /// Action names: `View`, `Reveal`, `Edit`, `Delete`, `Maintain`, `Audit`.
     actions: Vec<String>,
     /// Fresh authenticator code, required when the batch has Reveal or Maintain.
     totp_code: Option<String>,
@@ -326,7 +327,7 @@ pub async fn revoke_secret_actions(
     secret_id: String,
     /// The person or service user losing the actions.
     principal: GrantPrincipal,
-    /// Action names: `View`, `Reveal`, `Edit`, `Delete`, `Maintain`.
+    /// Action names: `View`, `Reveal`, `Edit`, `Delete`, `Maintain`, `Audit`.
     actions: Vec<String>,
     /// Fresh authenticator code, required when the batch has Reveal or Maintain.
     totp_code: Option<String>,
@@ -424,6 +425,10 @@ mod tests {
 
     #[test]
     fn batch_with_unknown_or_no_action_is_refused_before_writing_sad() {
+        assert_eq!(
+            parse_secret_actions(&["Audit".into()]).ok(),
+            Some(vec![ResourceAction::Audit])
+        );
         let unknown = parse_secret_actions(&["View".into(), "Own".into()]);
         assert!(unknown.is_err_and(|e| e.to_string().contains(error_tags::INVALID_INPUT)));
         assert!(parse_secret_actions(&[]).is_err());

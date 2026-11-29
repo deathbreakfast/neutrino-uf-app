@@ -79,6 +79,30 @@ pub fn SecretsAclGrantFormHelp() -> impl IntoView {
     )
 }
 
+/// The six kinds of access, See activity included.
+#[help_spotlight_step(
+    route = "/secrets/acl",
+    feature_highlight = "secrets-acl-actions",
+    title = "Six kinds of access",
+    order = 45
+)]
+#[component]
+pub fn SecretsAclActionsHelp() -> impl IntoView {
+    help_stack(
+        "help-step-secrets-acl-actions",
+        "Give only what someone needs. Read the value and Manage access each ask for a fresh authenticator code.",
+        None,
+        &[
+            "See it: name, scope and versions, never the value",
+            "Read the value: every read is recorded",
+            "Change it: rotate or rename",
+            "Delete it",
+            "Manage access: give and remove access",
+            "See activity: who read it, tried to, or changed it",
+        ],
+    )
+}
+
 /// Nav back to Secrets from the Access page.
 #[help_spotlight_step(
     route = "/secrets/acl",
@@ -92,7 +116,7 @@ pub fn SecretsAclGrantFormHelp() -> impl IntoView {
 pub fn SecretsAclNavSecretsHelp() -> impl IntoView {
     help_stack(
         "help-step-secrets-acl-nav-secrets",
-        "Open Secrets to store, read, rotate and delete secrets. Help, then Replay, restarts this page's tour.",
+        "Open Secrets to store a secret or open one to read, rotate or delete it. Help, then Replay, restarts this page's tour.",
         None,
         &[],
     )

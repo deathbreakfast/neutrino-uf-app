@@ -15,7 +15,7 @@ use crate::pages::step_up::{spawn_with_fresh_totp, spawn_with_step_up, StepUpAsk
 use crate::server::{GrantPrincipal, GrantPrincipalKind, SecretActionGrant, SecretGrantPrincipal};
 
 /// Gauge actions on a secret, in the order the page lists them.
-pub const SECRET_ACTIONS: [&str; 5] = ["View", "Reveal", "Edit", "Delete", "Maintain"];
+pub const SECRET_ACTIONS: [&str; 6] = ["View", "Reveal", "Edit", "Delete", "Maintain", "Audit"];
 
 /// Plain words for a Gauge action: (short name, what it allows).
 #[must_use]
@@ -32,6 +32,7 @@ pub fn action_words(action: &str) -> (&'static str, &'static str) {
         "Edit" => ("Change it", "Rotate the value or rename it."),
         "Delete" => ("Delete it", "Delete it and every version."),
         "Maintain" => ("Manage access", "Give and remove access to it."),
+        "Audit" => ("See activity", "See who read it, tried to, or changed it."),
         _ => ("Other access", "An action Neutrino doesn't name."),
     }
 }
@@ -186,6 +187,10 @@ mod tests {
     fn actions_read_in_plain_words() {
         assert_eq!(action_words("Reveal").0, "Read the value");
         assert_eq!(action_words("Maintain").0, "Manage access");
+        assert_eq!(
+            action_words("Audit"),
+            ("See activity", "See who read it, tried to, or changed it.")
+        );
         assert_eq!(words_list(&["Reveal".into()]), "Read the value");
         assert_eq!(
             words_list(&["View".into(), "Edit".into(), "Delete".into()]),

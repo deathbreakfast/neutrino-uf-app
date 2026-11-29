@@ -1,10 +1,12 @@
-//! Help spotlight tour steps for Neutrino Secrets routes.
+//! Help spotlight tour steps for Neutrino: the secrets list, each secret's page
+//! and the Access page.
 //!
 //! Inventory is registered via [`uf_help_macros::help_spotlight_step`]. Call
 //! [`ensure_help_steps_linked`] from the host or [`crate::NeutrinoRoutes`] so
 //! `inventory` submissions survive linking.
 
 mod acl;
+mod secret_page;
 mod secrets_create;
 mod secrets_delete;
 mod secrets_list;

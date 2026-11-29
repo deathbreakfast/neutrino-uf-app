@@ -1,4 +1,4 @@
-//! Delete action and dialog spotlight steps (`/secrets`).
+//! Delete action and dialog spotlight steps (`/secrets/:id`).
 
 use leptos::prelude::*;
 use uf_help_macros::help_spotlight_step;
@@ -11,20 +11,20 @@ fn open_delete_teaching() {
     }
 }
 
-/// Delete row action button.
+/// Delete secret, in the secret page's ⋯ menu.
 #[help_spotlight_step(
-    route = "/secrets",
+    route = "/secrets/:id",
     feature_highlight = "secrets-delete",
     title = "Delete a secret",
-    spotlight = "secrets-action-delete",
-    position = "left",
+    spotlight = "secret-page-actions",
+    position = "bottom",
     order = 220
 )]
 #[component]
 pub fn SecretsDeleteHelp() -> impl IntoView {
     help_stack(
         "help-step-secrets-delete",
-        "Delete asks you to confirm removing this entry. Prefer Rotate when apps still need a value under the same name.",
+        "Delete secret is in the ⋯ menu, next to Rename. Prefer Rotate when apps still need a value at this scope path.",
         None,
         &[],
     )
@@ -32,7 +32,7 @@ pub fn SecretsDeleteHelp() -> impl IntoView {
 
 /// Delete dialog confirm.
 #[help_spotlight_step(
-    route = "/secrets",
+    route = "/secrets/:id",
     feature_highlight = "secrets-delete-confirm",
     title = "Confirm delete",
     spotlight = "secrets-delete-confirm",
@@ -46,7 +46,7 @@ pub fn SecretsDeleteConfirmHelp() -> impl IntoView {
     });
     help_stack(
         "help-step-secrets-delete-confirm",
-        "Type the secret's name, then Delete secret removes it and every version. Cancel keeps it.",
+        "Typing the name confirms it. Every version goes; the activity stays, with your name on the delete.",
         None,
         &[],
     )

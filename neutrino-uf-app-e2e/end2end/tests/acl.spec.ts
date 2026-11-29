@@ -2,6 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page, Route } from "@playwright/test";
 import { test, expect, seedAuth, waitForHydrated } from "./fixtures";
 
+test.use({ timezoneId: "UTC" });
+
 const PICKER_PLACEHOLDER = "Search by name";
 
 function unique(prefix: string) {
@@ -87,6 +89,7 @@ const ACTION_LABELS: Record<string, string> = {
   Edit: "Change it",
   Delete: "Delete it",
   Maintain: "Manage access",
+  Audit: "See activity",
 };
 
 /** Tick an action by clicking its visible label, then confirm it took. */
@@ -189,6 +192,25 @@ test.describe("pw-vault-acl", () => {
       "No one has this directly.",
     );
     await expect(page.getByTestId("acl-action-View")).toContainText("Permission id");
+  });
+
+  test("pw-vault-acl-give-see-activity-happy", async ({ page }) => {
+    const name = `Audit ${unique("Reader")}`;
+    await openAclPage(page);
+    await seedPerson(page, name);
+    await openGive(page);
+    await expect(page.getByTestId("neutrino-give-action-Audit")).toContainText(
+      "See who read it, tried to, or changed it.",
+    );
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await give(page, "Audit", name, ["View", "Audit"]);
+    const row = personRow(page, name);
+    await expect(row).toContainText("See activity", { timeout: 60_000 });
+
+    await page.getByText("By action", { exact: true }).click();
+    const card = page.getByTestId("acl-action-Audit");
+    await expect(card).toContainText("See activity");
+    await expect(card).toContainText(name);
   });
 
   test("pw-vault-acl-revoke-person-and-service-user-happy", async ({ page }) => {

@@ -6,7 +6,12 @@ import {
   waitForHydrated,
   expectMutationDenied,
   clickSecretAction,
+  expectSecretPage,
+  expectVersion,
+  pickKind,
 } from "./fixtures";
+
+test.use({ timezoneId: "UTC" });
 
 /** Server fn URLs end in the fn name plus a hash. */
 const serverFn = (name: string) => new RegExp(`/${name}\\w*$`);
@@ -64,19 +69,15 @@ test.describe("pw-vault-crud", () => {
       .getByTestId("neutrino-create-scope")
       .locator("input")
       .fill("/e2e/crud");
-    await page.getByTestId("neutrino-create-kind").locator("input").fill("token");
+    await pickKind(page);
     await page
       .getByTestId("neutrino-create-plaintext")
       .locator("input")
       .fill("v1-plaintext");
     await page.getByTestId("neutrino-create-submit").click();
 
-    await expect(page.getByTestId(`neutrino-secret-row-${name}`)).toBeVisible({
-      timeout: 60_000,
-    });
-    await expect(page.getByTestId(`neutrino-secret-version-${name}`)).toHaveText(
-      "1",
-    );
+    await expectSecretPage(page, name);
+    await expectVersion(page, 1);
 
     await clickSecretAction(page, name, "Reveal");
     await expect(page.getByTestId("neutrino-reveal-secret-dialog")).toBeVisible();
@@ -98,10 +99,7 @@ test.describe("pw-vault-crud", () => {
     ).toBeVisible();
     await fillRotate(page, "v2-plaintext");
     await page.getByTestId("neutrino-rotate-submit").click();
-    await expect(page.getByTestId(`neutrino-secret-version-${name}`)).toHaveText(
-      "2",
-      { timeout: 60_000 },
-    );
+    await expectVersion(page, 2);
 
     await clickSecretAction(page, name, "Reveal");
     await expect(page.getByTestId("neutrino-reveal-plaintext")).toHaveText("v2-plaintext", {
@@ -159,9 +157,7 @@ test.describe("pw-vault-validation", () => {
     await expect(page.getByTestId("neutrino-rotate-validation")).toHaveText(
       "Paste the new value.",
     );
-    await expect(page.getByTestId(`neutrino-secret-version-${name}`)).toHaveText(
-      "1",
-    );
+    await expectVersion(page, 1);
   });
 });
 
@@ -217,9 +213,7 @@ test.describe("pw-vault-authz", () => {
     await fillRotate(page, "rotate-denied");
     await page.getByTestId("neutrino-rotate-submit").click();
     await expectMutationDenied(page);
-    await expect(page.getByTestId(`neutrino-secret-version-${name}`)).toHaveText(
-      "1",
-    );
+    await expectVersion(page, 1);
   });
 
   test("pw-vault-delete-denied-sad", async ({ page }) => {
@@ -235,7 +229,7 @@ test.describe("pw-vault-authz", () => {
     await confirmDelete(page, name);
     await expectMutationDenied(page);
     await expectNoRawErrors(page);
-    await expect(page.getByTestId(`neutrino-secret-row-${name}`)).toBeVisible();
+    await expectSecretPage(page, name);
   });
 
   test("pw-vault-step-up-required-sad", async ({ page }) => {
@@ -253,7 +247,7 @@ test.describe("pw-vault-authz", () => {
       .getByTestId("neutrino-create-scope")
       .locator("input")
       .fill("/e2e/stepup");
-    await page.getByTestId("neutrino-create-kind").locator("input").fill("token");
+    await pickKind(page);
     await page
       .getByTestId("neutrino-create-plaintext")
       .locator("input")
@@ -283,7 +277,7 @@ test.describe("pw-vault-authz", () => {
       .getByTestId("neutrino-create-scope")
       .locator("input")
       .fill("/e2e/expired");
-    await page.getByTestId("neutrino-create-kind").locator("input").fill("token");
+    await pickKind(page);
     await page
       .getByTestId("neutrino-create-plaintext")
       .locator("input")
@@ -314,7 +308,7 @@ test.describe("pw-vault-authz", () => {
       .getByTestId("neutrino-create-scope")
       .locator("input")
       .fill("/e2e/other-user");
-    await page.getByTestId("neutrino-create-kind").locator("input").fill("token");
+    await pickKind(page);
     await page
       .getByTestId("neutrino-create-plaintext")
       .locator("input")
@@ -409,7 +403,7 @@ test.describe("pw-vault-authz", () => {
         .or(page.locator(".orbital-message-bar--error").first())
         .or(page.getByTestId("neutrino-rotate-error")),
     ).toBeVisible({ timeout: 60_000 });
-    await expect(page.getByTestId(`neutrino-secret-version-${name}`)).toHaveText("1");
+    await expectVersion(page, 1);
   });
 
   test("pw-vault-delete-without-step-up-sad", async ({ page }) => {
@@ -429,7 +423,7 @@ test.describe("pw-vault-authz", () => {
         .or(page.locator(".orbital-message-bar--error").first())
         .or(page.getByTestId("neutrino-delete-error")),
     ).toBeVisible({ timeout: 60_000 });
-    await expect(page.getByTestId(`neutrino-secret-row-${name}`)).toBeVisible();
+    await expectSecretPage(page, name);
   });
 
   test("pw-vault-reveal-fresh-without-window-happy", async ({ page }) => {
@@ -469,24 +463,19 @@ test.describe("pw-vault-requestor", () => {
       .getByTestId("neutrino-create-scope")
       .locator("input")
       .fill("/e2e/requestor");
-    await page.getByTestId("neutrino-create-kind").locator("input").fill("token");
+    await pickKind(page);
     await page
       .getByTestId("neutrino-create-plaintext")
       .locator("input")
       .fill("requestor-v1");
     await page.getByTestId("neutrino-create-submit").click();
 
-    await expect(page.getByTestId(`neutrino-secret-row-${name}`)).toBeVisible({
-      timeout: 60_000,
-    });
+    await expectSecretPage(page, name);
 
     await clickSecretAction(page, name, "Rotate");
     await fillRotate(page, "requestor-v2");
     await page.getByTestId("neutrino-rotate-submit").click();
-    await expect(page.getByTestId(`neutrino-secret-version-${name}`)).toHaveText(
-      "2",
-      { timeout: 60_000 },
-    );
+    await expectVersion(page, 2);
   });
 
   test("pw-vault-requestor-reveal-denied-sad", async ({ page }) => {
@@ -501,15 +490,13 @@ test.describe("pw-vault-requestor", () => {
       .getByTestId("neutrino-create-scope")
       .locator("input")
       .fill("/e2e/requestor-deny");
-    await page.getByTestId("neutrino-create-kind").locator("input").fill("token");
+    await pickKind(page);
     await page
       .getByTestId("neutrino-create-plaintext")
       .locator("input")
       .fill("hidden");
     await page.getByTestId("neutrino-create-submit").click();
-    await expect(page.getByTestId(`neutrino-secret-row-${name}`)).toBeVisible({
-      timeout: 60_000,
-    });
+    await expectSecretPage(page, name);
 
     await clickSecretAction(page, name, "Reveal");
     await expectMutationDenied(page);
@@ -561,12 +548,10 @@ test.describe("pw-vault-dialogs", () => {
     await page.getByTestId("neutrino-create-secret-btn").click();
     await page.getByTestId("neutrino-create-name").locator("input").fill(name);
     await page.getByTestId("neutrino-create-scope").locator("input").fill("/e2e/rotate-busy");
-    await page.getByTestId("neutrino-create-kind").locator("input").fill("token");
+    await pickKind(page);
     await page.getByTestId("neutrino-create-plaintext").locator("input").fill("busy-v1");
     await page.getByTestId("neutrino-create-submit").click();
-    await expect(page.getByTestId(`neutrino-secret-row-${name}`)).toBeVisible({
-      timeout: 60_000,
-    });
+    await expectSecretPage(page, name);
 
     await page.route(serverFn("rotate_vault_secret"), async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 2_000));
@@ -582,9 +567,7 @@ test.describe("pw-vault-dialogs", () => {
     await expect(page.getByTestId("neutrino-rotate-secret-dialog")).toBeHidden({
       timeout: 60_000,
     });
-    await expect(page.getByTestId(`neutrino-secret-version-${name}`)).toHaveText("2", {
-      timeout: 60_000,
-    });
+    await expectVersion(page, 2);
   });
 
   test("pw-vault-rotate-notify-failed-sad", async ({ page }) => {
@@ -619,5 +602,109 @@ test.describe("pw-vault-dialogs", () => {
     await expect(resend).toBeVisible();
     await resend.click();
     await expect(bar).toHaveCount(0, { timeout: 60_000 });
+  });
+});
+
+/** No raw RFC 3339 time is printed anywhere on the page. */
+async function expectNoRawTimes(page: Page) {
+  const text = await page.locator("main").innerText();
+  expect(text).not.toMatch(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/);
+}
+
+test.describe("pw-vault-list", () => {
+  test("pw-vault-list-row-opens-secret-page-happy", async ({ page }) => {
+    const seeded = await seedAuth(page, "admin");
+    const name = seeded.fixtures.history_secret_name;
+    await page.goto("/secrets", { waitUntil: "domcontentloaded" });
+    await waitForHydrated(page);
+    await page.getByTestId(`neutrino-secret-row-${name}`).click();
+    await expect(page).toHaveURL(new RegExp(`/secrets/${seeded.fixtures.history_secret_id}$`));
+    await expectSecretPage(page, name);
+  });
+
+  test("pw-vault-list-times-are-timestamps-happy", async ({ page }) => {
+    const seeded = await seedAuth(page, "admin");
+    const name = seeded.fixtures.history_secret_name;
+    await page.goto("/secrets", { waitUntil: "domcontentloaded" });
+    await waitForHydrated(page);
+    await expect(page.getByTestId(`neutrino-secret-row-${name}`)).toBeVisible({
+      timeout: 60_000,
+    });
+    const time = page.locator("main time[datetime]").first();
+    await expect(time).toBeVisible();
+    await time.hover();
+    await expect(page.getByTestId("timestamp-card-utc").first()).toBeVisible();
+    await expect(page.getByTestId("timestamp-card-utc").first()).toContainText("UTC");
+    await expectNoRawTimes(page);
+  });
+
+  test("pw-vault-list-scope-prefix-filters-and-clears-happy", async ({ page }) => {
+    const seeded = await seedAuth(page, "admin");
+    await page.goto("/secrets?scope_prefix=/gluon/", { waitUntil: "domcontentloaded" });
+    await waitForHydrated(page);
+    const filter = page.getByTestId("neutrino-scope-filter");
+    await expect(filter).toContainText("Showing secrets under");
+    await expect(filter).toContainText("/gluon/");
+    await expect(
+      page.getByTestId(`neutrino-secret-row-${seeded.fixtures.gluon_secret_name}`),
+    ).toBeVisible({ timeout: 60_000 });
+    await expect(
+      page.getByTestId(`neutrino-secret-row-${seeded.fixtures.history_secret_name}`),
+    ).toHaveCount(0);
+
+    await filter.getByRole("button", { name: "Show every secret" }).click();
+    await expect(page).toHaveURL(/\/secrets$/);
+    await expect(filter).toHaveCount(0);
+    await expect(
+      page.getByTestId(`neutrino-secret-row-${seeded.fixtures.history_secret_name}`),
+    ).toBeVisible({ timeout: 60_000 });
+  });
+
+  test("pw-vault-list-viewer-sees-no-read-value-sad", async ({ page }) => {
+    // Outsider holds See it only on the history secret.
+    const seeded = await seedAuth(page, "outsider");
+    const name = seeded.fixtures.history_secret_name;
+    await page.goto("/secrets", { waitUntil: "domcontentloaded" });
+    await waitForHydrated(page);
+    await expect(page.getByTestId(`neutrino-secret-row-${name}`)).toBeVisible({
+      timeout: 60_000,
+    });
+    await expect(
+      page.getByTestId(`neutrino-secret-actions-${name}`).getByRole("button", { name: /Read value/ }),
+    ).toHaveCount(0);
+  });
+
+  test("pw-vault-list-no-match-clears-search-sad", async ({ page }) => {
+    const seeded = await seedAuth(page, "admin");
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/secrets", { waitUntil: "domcontentloaded" });
+    await waitForHydrated(page);
+    await expect(
+      page.getByTestId(`neutrino-secret-row-${seeded.fixtures.admin_secret_name}`),
+    ).toBeVisible({ timeout: 60_000 });
+    await page.getByPlaceholder("Search by name, scope or kind").fill("no-such-secret-zz");
+    const noMatch = page.getByTestId("neutrino-secrets-no-match");
+    await expect(noMatch).toContainText("No secret matches “no-such-secret-zz”");
+    await noMatch.getByRole("button", { name: "Clear search" }).click();
+    await expect(
+      page.getByTestId(`neutrino-secret-row-${seeded.fixtures.admin_secret_name}`),
+    ).toBeVisible();
+  });
+
+  test("pw-vault-list-phone-keeps-read-value-on-screen-happy", async ({ page }) => {
+    const seeded = await seedAuth(page, "admin");
+    const name = seeded.fixtures.admin_secret_name;
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/secrets", { waitUntil: "domcontentloaded" });
+    await waitForHydrated(page);
+    const readValue = page
+      .getByTestId(`neutrino-secret-actions-${name}`)
+      .getByRole("button", { name: /Read value/ });
+    await expect(readValue).toBeAttached({ timeout: 60_000 });
+    await readValue.scrollIntoViewIfNeeded();
+    await expect(readValue).toBeInViewport();
+    const box = await readValue.boundingBox();
+    expect(box).not.toBeNull();
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(390);
   });
 });

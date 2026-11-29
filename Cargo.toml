@@ -97,14 +97,15 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "std"
 base64 = "0.22"
 
 valence = { package = "uf-valence", git = "https://github.com/unified-field-dev/valence", branch = "main", default-features = false, features = ["mem", "sqlite"] }
-neutrino = { git = "https://github.com/unified-field-dev/neutrino", branch = "main", default-features = false }
-gauge = { git = "https://github.com/unified-field-dev/gauge", branch = "main", default-features = false }
+neutrino = { git = "https://github.com/deathbreakfast/neutrino", rev = "e68c9ba", default-features = false }
+gauge = { git = "https://github.com/deathbreakfast/gauge", rev = "371d89b", default-features = false }
 higgs = { git = "https://github.com/unified-field-dev/higgs", branch = "main", default-features = false }
 higgs-identity = { git = "https://github.com/unified-field-dev/higgs", branch = "main" }
 lepton = { git = "https://github.com/unified-field-dev/lepton", branch = "main", default-features = false }
 orbital-macros = { git = "https://github.com/unified-field-dev/orbital", branch = "main" }
 orbital-theme = { git = "https://github.com/unified-field-dev/orbital", branch = "main", default-features = false }
 orbital-data = { git = "https://github.com/unified-field-dev/orbital", branch = "main" }
+orbital-core-components = { git = "https://github.com/unified-field-dev/orbital", branch = "main", default-features = false }
 uf-product = { git = "https://github.com/unified-field-dev/unified-field-product", branch = "main", default-features = false }
 uf-integrations = { git = "https://github.com/unified-field-dev/unified-field-product", branch = "main", default-features = false }
 uf-search-core = { git = "https://github.com/unified-field-dev/unified-field-product", branch = "main", default-features = false }
@@ -154,3 +155,10 @@ orbital-history = { git = "https://github.com/unified-field-dev/orbital", branch
 orbital-markdown = { git = "https://github.com/unified-field-dev/orbital", branch = "main" }
 orbital-style = { git = "https://github.com/unified-field-dev/orbital", branch = "main" }
 
+# neutrino e68c9ba pins gauge 371d89b on the fork; move every uf-dev gauge and neutrino
+# consumer (uf-product, lepton, ...) onto the same commits so there is one copy of each.
+[patch."https://github.com/unified-field-dev/gauge"]
+gauge = { git = "https://github.com/deathbreakfast/gauge", rev = "371d89b" }
+
+[patch."https://github.com/unified-field-dev/neutrino"]
+neutrino = { git = "https://github.com/deathbreakfast/neutrino", rev = "e68c9ba" }

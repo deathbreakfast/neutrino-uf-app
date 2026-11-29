@@ -49,7 +49,7 @@ pub fn SecretsCreateScopeHelp() -> impl IntoView {
     });
     help_stack(
         "help-step-secrets-create-scope",
-        "Enter the grouping path for this secret. Use a consistent pattern so related credentials sit together in the list.",
+        "Apps find the secret by this path, and it can't change later. Pick a path the vault already uses, or type a new one.",
         None,
         &[],
     )
@@ -71,17 +71,17 @@ pub fn SecretsCreateKindHelp() -> impl IntoView {
     });
     help_stack(
         "help-step-secrets-create-kind",
-        "Enter what kind of credential this is (for example provider_api_token). Kind is metadata, not the password.",
+        "Pick what kind of credential this is. Kind is a label for people and apps, never the value.",
         None,
         &[],
     )
 }
 
-/// Create dialog: Plaintext field.
+/// Create dialog: Value field.
 #[help_spotlight_step(
     route = "/secrets",
     feature_highlight = "secrets-create-plaintext",
-    title = "Plaintext",
+    title = "Value",
     spotlight = "secrets-create-plaintext",
     position = "bottom",
     order = 130
@@ -137,7 +137,7 @@ pub fn SecretsCreateSubmitHelp() -> impl IntoView {
     });
     help_stack(
         "help-step-secrets-create-submit",
-        "Create writes the new entry when your role allows writes. On success the row appears in the table.",
+        "Seals the value and opens the new secret's page.",
         None,
         &[],
     )

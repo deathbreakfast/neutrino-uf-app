@@ -198,6 +198,138 @@ async fn wipe_help_tour_visits(user_id: &str) {
     }
 }
 
+/// A secret with history for the secret page specs: owned by admin, rotated to
+/// version 2, read once by admin and refused once to outsider. Outsider holds only
+/// See it on it and requestor only See it and See activity. A second admin secret
+/// sits under `/gluon/` for the scope filter spec.
+#[derive(Clone, Debug)]
+struct HistoryFixture {
+    history_secret_id: String,
+    history_secret_name: String,
+    gluon_secret_name: String,
+}
+
+static HISTORY_FIXTURE: tokio::sync::OnceCell<HistoryFixture> = tokio::sync::OnceCell::const_new();
+
+/// The harness users' profile names, so pages show names instead of ids.
+const PEOPLE: [(&str, &str); 3] = [
+    ("admin", "Kenji Watanabe"),
+    ("requestor", "Mara Lindqvist"),
+    ("outsider", "Ada Okafor"),
+];
+
+async fn ensure_profile(
+    system: &valence::Valence,
+    user_id: &str,
+    display_name: &str,
+) -> anyhow::Result<()> {
+    use lepton_identity::generated::UserProfile;
+    use valence::Model;
+
+    let user = valence::RecordId::new("user", user_id);
+    let existing = UserProfile::query(system, valence::use_!(r"**Test:** Lab host **finds a harness user's profile** so the secret page specs show a name. Only the lab harness uses this."))
+        .where_user(valence::RecordPredicate::Equals(user.clone()))
+        .first()
+        .await?;
+    if existing.is_none() {
+        let now = Utc::now();
+        let profile = UserProfile::new(
+            user,
+            display_name.to_string(),
+            display_name.to_string(),
+            now,
+            now,
+            None,
+        )
+        .map_err(|e| anyhow::anyhow!("{e}"))?;
+        UserProfile::create(profile, system, valence::use_!(r"**Test:** Lab host **creates a profile** with a display name for a harness user so the secret page specs show a name. Only the lab harness uses this."))
+            .await?;
+    }
+    Ok(())
+}
+
+fn store_as(
+    system: &valence::Valence,
+    user_id: &str,
+    use_user_valence: bool,
+) -> anyhow::Result<neutrino::ValenceSealedStore> {
+    let user_v = system.with_actor(valence::Actor::User {
+        user_id: user_id.to_string(),
+    });
+    let actor = neutrino::RequestActor::from_valence(&user_v)
+        .ok_or_else(|| anyhow::anyhow!("{user_id} is not a valid request actor"))?;
+    let v = if use_user_valence {
+        user_v
+    } else {
+        system.clone()
+    };
+    Ok(neutrino::store_from_valence_for_request(v, actor))
+}
+
+async fn build_history_fixture() -> anyhow::Result<HistoryFixture> {
+    use gauge::resource_permissions::{permission_record_id, ResourceAction};
+
+    let system = crate::e2e_valence::e2e_system_valence();
+    for (id, name) in PEOPLE {
+        ensure_profile(&system, id, name).await?;
+    }
+
+    let admin_store = store_as(&system, "admin", false)?;
+    let name = "e2e-history-seed".to_string();
+    let row = neutrino::create_vault_secret(
+        &admin_store,
+        name.clone(),
+        "/e2e/history".into(),
+        "db_password".into(),
+        "history-v1".into(),
+        "user:admin".into(),
+    )
+    .await?;
+    neutrino::rotate_vault_secret(
+        &admin_store,
+        row.id.clone(),
+        "history-v2".into(),
+        "user:admin",
+    )
+    .await?;
+    neutrino::reveal_vault_secret(&store_as(&system, "admin", true)?, row.id.clone()).await?;
+
+    let admin_ctx = system.with_actor(valence::Actor::User {
+        user_id: "admin".to_string(),
+    });
+    for (user, action) in [
+        ("outsider", ResourceAction::View),
+        ("requestor", ResourceAction::View),
+        ("requestor", ResourceAction::Audit),
+    ] {
+        let permission = permission_record_id(neutrino::NEUTRINO_SECRET, &row.id, action);
+        gauge::service::grant_permission_to_user(&permission, user, &admin_ctx).await?;
+    }
+    // Outsider can see it but not read it: this attempt is the refused read.
+    let refused =
+        neutrino::reveal_vault_secret(&store_as(&system, "outsider", true)?, row.id.clone()).await;
+    if refused.is_ok() {
+        anyhow::bail!("outsider read the history secret");
+    }
+
+    let gluon_name = "e2e-gluon-seed".to_string();
+    neutrino::create_vault_secret(
+        &admin_store,
+        gluon_name.clone(),
+        "/gluon/provider_account/pa-e2e".into(),
+        "provider_api_token".into(),
+        "gluon-v1".into(),
+        "user:admin".into(),
+    )
+    .await?;
+
+    Ok(HistoryFixture {
+        history_secret_id: row.id,
+        history_secret_name: name,
+        gluon_secret_name: gluon_name,
+    })
+}
+
 /// Mirror the harness user into axum-login, which Lepton's server fns (the person
 /// picker's search) read.
 async fn sync_auth_login(
@@ -273,6 +405,13 @@ pub async fn seed_data(
     }
 
     let fixtures = e2e_fixtures();
+    let history = HISTORY_FIXTURE
+        .get_or_try_init(build_history_fixture)
+        .await
+        .map_err(|e| {
+            log::error!("e2e seed: history fixture failed: {e:#}");
+            StatusCode::INTERNAL_SERVER_ERROR
+        })?;
 
     Ok(Json(serde_json::json!({
         "ok": true,
@@ -286,6 +425,9 @@ pub async fn seed_data(
             "outsider_secret_name": fixtures.outsider_secret_name,
             "admin_secret_id": fixtures.admin_secret_id,
             "admin_secret_name": fixtures.admin_secret_name,
+            "history_secret_id": history.history_secret_id,
+            "history_secret_name": history.history_secret_name,
+            "gluon_secret_name": history.gluon_secret_name,
         }
     })))
 }
