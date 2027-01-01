@@ -50,10 +50,23 @@ async function seedServiceUser(page: Page, display_name: string) {
   return handle;
 }
 
+/**
+ * Open the picker's list and type `query`. The list opens on a key event, and fill()
+ * sends none, so open it with ArrowDown first.
+ */
+async function searchPicker(page: Page, query: string) {
+  const input = page.getByPlaceholder(PICKER_PLACEHOLDER);
+  await input.focus();
+  if ((await input.getAttribute("aria-expanded")) !== "true") {
+    await input.press("ArrowDown");
+  }
+  await input.fill(query);
+  await expect(input).toHaveAttribute("aria-expanded", "true");
+}
+
 /** Type into the picker and click the row whose name matches. */
 async function pickByName(page: Page, query: string, name: string) {
-  const input = page.getByPlaceholder(PICKER_PLACEHOLDER);
-  await input.fill(query);
+  await searchPicker(page, query);
   const option = page.getByRole("option", { name: new RegExp(name) });
   await expect(option.first()).toBeVisible({ timeout: 30_000 });
   await option.first().click();
@@ -153,16 +166,15 @@ test.describe("pw-vault-acl", () => {
 
   test("pw-vault-acl-picker-short-and-unknown-query-sad", async ({ page }) => {
     await openAclPage(page);
-    const input = page.getByPlaceholder(PICKER_PLACEHOLDER);
-    await input.fill("G");
-    const listbox = page.getByRole("listbox");
-    await expect(listbox.getByText("Type 2 or more letters to search.")).toBeVisible();
+    await searchPicker(page, "G");
+    // The hint and result count sit in a status line beside the listbox.
+    await expect(page.getByRole("status").getByText("Type 2 or more letters to search.")).toBeVisible();
     // Native selects also expose options; the picker's list is the listbox.
     const pickable = page.getByRole("listbox").getByRole("option", { disabled: false });
     await expect(pickable).toHaveCount(0);
-    await input.fill("Zzqxnobody");
+    await searchPicker(page, "Zzqxnobody");
     // "No one matches." only shows once the search answered ("Searching…" before).
-    await expect(listbox.getByText("No one matches.")).toBeVisible();
+    await expect(page.getByRole("status").getByText("No one matches.")).toBeVisible();
     await expect(pickable).toHaveCount(0);
     const before = await viewGrants(page).getByTestId("acl-grant-row").count();
     await grantView(page);
