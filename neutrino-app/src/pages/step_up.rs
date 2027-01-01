@@ -20,6 +20,7 @@ fn default_window_request() -> StepUpRequest {
         description: Some(
             "Enter the code from your authenticator app to continue this action.".to_string(),
         ),
+        action: None,
         policy: StepUpPolicy::Totp,
     }
 }
@@ -30,6 +31,7 @@ fn default_fresh_request() -> StepUpRequest {
         description: Some(
             "Revealing a secret needs a fresh authenticator code for this call.".to_string(),
         ),
+        action: None,
         policy: StepUpPolicy::Totp,
     }
 }

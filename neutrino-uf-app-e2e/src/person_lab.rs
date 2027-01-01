@@ -155,6 +155,12 @@ async fn seed_person(system: &Valence, id: &str, display_name: &str) -> anyhow::
                 now,
                 now,
                 None,
+                None,
+                None,
+                None,
+                None,
+                None,
+                None,
             )
             .map_err(anyhow_msg)?;
             UserProfile::create(profile, system, valence::use_!(r"**Test:** Lab host **creates a profile** with a display name for a seeded user so the person picker specs can search for them. Only the lab harness uses this."))
