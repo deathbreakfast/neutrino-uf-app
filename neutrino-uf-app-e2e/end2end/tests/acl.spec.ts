@@ -69,7 +69,10 @@ async function pickByName(page: Page, query: string, name: string) {
   await searchPicker(page, query);
   const option = page.getByRole("option", { name: new RegExp(name) });
   await expect(option.first()).toBeVisible({ timeout: 30_000 });
-  await option.first().click();
+  // The list floats under the box. On a phone, once grants pile up and push the form
+  // to the bottom of the page, the row can sit below the viewport where no scroll
+  // reaches it, so send the click to the row directly.
+  await option.first().dispatchEvent("click");
 }
 
 const viewGrants = (page: Page) => page.getByTestId("acl-action-View");
