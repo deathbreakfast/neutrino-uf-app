@@ -4,7 +4,8 @@
 use lepton_shell::people::{PersonPicker, PickedPrincipal, PrincipalKind};
 use leptos::prelude::*;
 use uf_product::components::{
-    Caption1, ContentContainer, EmptyState, MessageBar, MessageBarIntent, SpacingSize, Title3,
+    Box as LayoutBox, Caption1, ContentContainer, EmptyState, MessageBar, MessageBarIntent,
+    SpacingSize, Title3,
 };
 use uf_product::primitives::{
     Button, ButtonAppearance, Field, Flex, FlexAlign, FlexJustify, Select, SelectAppearance,
@@ -308,11 +309,7 @@ pub fn AclManagePage() -> impl IntoView {
                                         </div>
                                         // Room under the form so page scroll can lift it clear of the
                                         // bottom edge and the person list has space to open below.
-                                        <div
-                                            data-testid="secrets-acl-grant-form-room"
-                                            aria-hidden="true"
-                                            style="height: min(45vh, 18rem)"
-                                        ></div>
+                                        <LayoutBox style="height: min(45vh, 18rem)" />
                                     </section>
                                 </Flex>
                             }.into_any(),
