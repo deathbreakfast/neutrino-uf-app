@@ -306,6 +306,13 @@ pub fn AclManagePage() -> impl IntoView {
                                             </Flex>
                                         </Flex>
                                         </div>
+                                        // Room under the form so page scroll can lift it clear of the
+                                        // bottom edge and the person list has space to open below.
+                                        <div
+                                            data-testid="secrets-acl-grant-form-room"
+                                            aria-hidden="true"
+                                            style="height: min(45vh, 18rem)"
+                                        ></div>
                                     </section>
                                 </Flex>
                             }.into_any(),
