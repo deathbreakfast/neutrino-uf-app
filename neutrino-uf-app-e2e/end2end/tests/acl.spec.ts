@@ -14,7 +14,10 @@ async function openAclPage(page: Page) {
   // (see help_spotlight.spec.ts), so hydrate on /secrets and client-navigate.
   await page.goto("/secrets", { waitUntil: "domcontentloaded" });
   await waitForHydrated(page);
-  await page.getByRole("button", { name: "Expand navigation" }).click();
+  // The shell nav can already be open here; expand it only when it is closed.
+  const expandNav = page.getByRole("button", { name: "Expand navigation" });
+  await expect(expandNav.or(page.getByRole("button", { name: "Collapse navigation" }))).toBeVisible();
+  if (await expandNav.isVisible()) await expandNav.click();
   await page.getByTestId("nav-secrets-acl").getByRole("link").click();
   await expect(page.getByTestId("neutrino-acl-page")).toBeVisible({
     timeout: 15_000,

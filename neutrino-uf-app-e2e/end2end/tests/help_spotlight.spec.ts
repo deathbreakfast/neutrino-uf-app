@@ -67,7 +67,10 @@ test.describe("help-spotlight", () => {
         if (await footer.waitFor({ timeout: 30_000 }).then(() => true, () => false)) {
           await completeVisibleTour(page);
         }
-        await page.getByRole("button", { name: "Expand navigation" }).click();
+        // The shell nav can already be open here; expand it only when it is closed.
+        const expandNav = page.getByRole("button", { name: "Expand navigation" });
+        await expect(expandNav.or(page.getByRole("button", { name: "Collapse navigation" }))).toBeVisible();
+        if (await expandNav.isVisible()) await expandNav.click();
         await page.getByTestId("nav-secrets-acl").getByRole("link").click();
         await expect(page.getByTestId("neutrino-acl-page")).toBeVisible({
           timeout: 30_000,
